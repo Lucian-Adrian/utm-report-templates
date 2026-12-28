@@ -10,6 +10,24 @@ import check
 
 
 class ReportCitationTests(unittest.TestCase):
+    def test_nested_inputs_are_expanded_for_citation_checks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "chapters/sections").mkdir(parents=True)
+            main = folder / "main.tex"
+            main.write_text(r"\input{chapters/body}", encoding="utf-8")
+            (folder / "chapters/body.tex").write_text(
+                r"\input{chapters/sections/details}", encoding="utf-8"
+            )
+            (folder / "chapters/sections/details.tex").write_text(
+                r"Source \cite{guide} supports the report.", encoding="utf-8"
+            )
+
+            expanded = check.expand_inputs(main)
+
+            self.assertIn(r"\cite{guide}", expanded)
+            self.assertNotIn(r"\input{chapters/sections/details}", expanded)
+
     def check_report(self, body: str, references: str) -> list[str]:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
